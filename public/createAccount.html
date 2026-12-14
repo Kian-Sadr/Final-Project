@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account</title>
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+  <body>
+
+    <div class="container">
+
+    <h1>Create Account</h1>
+
+    <input type="text"
+           id="newUsername"
+           placeholder="Username">
+
+    <input type="password"
+           id="newPassword"
+           placeholder="Password">
+
+    <h3>Choose Starting Fleet</h3>
+
+    <select id="fleetTheme">
+        <option value="Classic Navy">Classic Navy</option>
+        <option value="Pirate Fleet">Pirate Fleet</option>
+        <option value="Sci-Fi Fleet">Sci-Fi Fleet</option>
+    </select>
+
+    <button id="createAccountBtn">
+        Create Account
+    </button>
+
+    <button onclick="location.href='index.html'">
+        Back
+    </button>
+
+    </div>
+
+    <script src="js/createAccount.js"></script>
+
+  </body>
+</html>
