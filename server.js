@@ -1,12 +1,15 @@
 const express = require("express");
-const sqlite3 = require("sqlite3").verbose();
 const session = require("express-session");
+const fs = require("fs");
+const path = require("path");
 const http = require("http");
 const WebSocket = require("ws");
 
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
+
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
@@ -20,33 +23,285 @@ app.use(
 
 app.use(express.static("public"));
 
-const db = new sqlite3.Database("./database.db");
+const usersFile = path.join(
+    __dirname,
+    "data",
+    "users.json"
+);
 
-db.serialize(() => {
+function readUsers() {
+    try {
+        const data = fs.readFileSync(usersFile, "utf8");
 
-    db.run(`
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE,
-            password TEXT,
-            fleetTheme TEXT,
-            wins INTEGER DEFAULT 0,
-            losses INTEGER DEFAULT 0,
-            currency INTEGER DEFAULT 0
-        )
-    `);
+        if (data.trim() === "") {
+            return [];
+        }
 
-    db.run(`
-        CREATE TABLE IF NOT EXISTS inventory (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            userId INTEGER,
-            itemName TEXT,
-            active INTEGER DEFAULT 0
-        )
-    `);
+        return JSON.parse(data);
+    } catch {
+        return [];
+    }
+}
+
+function saveUsers(users) {
+    fs.writeFileSync(
+        usersFile,
+        JSON.stringify(users, null, 2)
+    );
+}
+
+app.post("/createAccount", (req, res) => {
+
+    const {
+        username,
+        password,
+        fleetTheme
+    } = req.body;
+
+    if (
+        !username ||
+        !password ||
+        !fleetTheme
+    ) {
+        return res.json({
+            success: false,
+            message: "All fields are required"
+        });
+    }
+
+    const users = readUsers();
+
+    const existingUser = users.find(
+        user => user.username === username
+    );
+
+    if (existingUser) {
+        return res.json({
+            success: false,
+            message: "Username already exists"
+        });
+    }
+
+    const newUser = {
+        username,
+        password,
+        fleetTheme,
+
+        wins: 0,
+        losses: 0,
+        currency: 0,
+
+        inventory: [],
+
+        activeCosmetics: [],
+
+        createdAt: Date.now()
+    };
+
+    users.push(newUser);
+
+    saveUsers(users);
+
+    req.session.username = username;
+
+    res.json({
+        success: true
+    });
 
 });
 
-server.listen(3000, () => {
-    console.log("Server running on port 3000");
+app.post("/login", (req, res) => {
+
+    const {
+        username,
+        password
+    } = req.body;
+
+    const users = readUsers();
+
+    const user = users.find(
+        account =>
+            account.username === username &&
+            account.password === password
+    );
+
+    if (!user) {
+        return res.json({
+            success: false,
+            message: "Invalid login"
+        });
+    }
+
+    req.session.username = username;
+
+    res.json({
+        success: true
+    });
+
+});
+
+app.post("/logout", (req, res) => {
+
+    req.session.destroy(() => {
+
+        res.json({
+            success: true
+        });
+
+    });
+
+});
+
+app.get("/account", (req, res) => {
+
+    if (!req.session.username) {
+
+        return res.status(401).json({
+            success: false
+        });
+
+    }
+
+    const users = readUsers();
+
+    const account = users.find(
+        user =>
+            user.username ===
+            req.session.username
+    );
+
+    if (!account) {
+
+        return res.status(404).json({
+            success: false
+        });
+
+    }
+
+    res.json(account);
+
+});
+
+app.get("/leaderboard", (req, res) => {
+
+    const users = readUsers();
+
+    const sortedUsers = [...users].sort(
+        (a, b) => b.wins - a.wins
+    );
+
+    const rankings = sortedUsers.map(
+        (user, index) => ({
+            rank: index + 1,
+            username: user.username,
+            wins: user.wins
+        })
+    );
+
+    res.json(rankings);
+
+});
+
+app.get("/session", (req, res) => {
+
+    if (!req.session.username) {
+
+        return res.json({
+            loggedIn: false
+        });
+
+    }
+
+    res.json({
+        loggedIn: true,
+        username: req.session.username
+    });
+
+});
+
+let waitingPlayer = null;
+
+wss.on("connection", ws => {
+
+    console.log("Player connected");
+
+    if (waitingPlayer === null) {
+
+        waitingPlayer = ws;
+
+        ws.send(JSON.stringify({
+            type: "status",
+            players: 1
+        }));
+
+    } else {
+
+        const player1 = waitingPlayer;
+        const player2 = ws;
+
+        waitingPlayer = null;
+
+        player1.opponent = player2;
+        player2.opponent = player1;
+
+        player1.send(JSON.stringify({
+            type: "status",
+            players: 2
+        }));
+
+        player2.send(JSON.stringify({
+            type: "status",
+            players: 2
+        }));
+
+    }
+
+    ws.on("message", message => {
+
+        if (
+            ws.opponent &&
+            ws.opponent.readyState === WebSocket.OPEN
+        ) {
+
+            ws.opponent.send(message.toString());
+
+        }
+
+    });
+
+    ws.on("close", () => {
+
+        console.log("Player disconnected");
+
+        if (waitingPlayer === ws) {
+
+            waitingPlayer = null;
+
+        }
+
+        if (
+            ws.opponent &&
+            ws.opponent.readyState === WebSocket.OPEN
+        ) {
+
+            ws.opponent.send(
+                JSON.stringify({
+                    type: "disconnect"
+                })
+            );
+
+            ws.opponent.opponent = null;
+
+        }
+
+    });
+
+});
+
+server.listen(PORT, () => {
+
+    console.log(
+        `Server running on port ${PORT}`
+    );
+
 });
