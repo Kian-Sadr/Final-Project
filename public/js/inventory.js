@@ -5,7 +5,7 @@ async function loadInventory() {
             "/account"
         );
 
-    const account =
+    const user =
         await response.json();
 
     const container =
@@ -16,7 +16,7 @@ async function loadInventory() {
     container.innerHTML = "";
 
     if (
-        account.inventory.length === 0
+        user.inventory.length === 0
     ) {
 
         container.innerHTML =
@@ -25,7 +25,7 @@ async function loadInventory() {
         return;
     }
 
-    account.inventory.forEach(
+    user.inventory.forEach(
         item => {
 
             const div =
@@ -33,8 +33,18 @@ async function loadInventory() {
                     "div"
                 );
 
-            div.textContent =
-                item.name;
+            div.innerHTML = `
+                <h3>${item.name}</h3>
+                <p>
+                    ${
+                    item.active
+                    ?
+                    "Enabled"
+                    :
+                    "Disabled"
+                    }
+                </p>
+            `;
 
             container.appendChild(
                 div
