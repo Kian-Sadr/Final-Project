@@ -301,7 +301,7 @@ function countShips(grid) {
 
 }
 
-function checkVictory() {
+async function checkVictory() {
 
     if (
         countShips(
@@ -313,6 +313,13 @@ function checkVictory() {
             "YOU WIN";
 
         gameOver = true;
+
+        await fetch(
+            "/recordWin",
+            {
+                method: "POST"
+            }
+        );
 
         return;
     }
@@ -328,10 +335,16 @@ function checkVictory() {
 
         gameOver = true;
 
+        await fetch(
+            "/recordLoss",
+            {
+                method: "POST"
+            }
+        );
+
     }
 
 }
-
 playerGrid =
     createEmptyBoard();
 
