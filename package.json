@@ -1,1 +1,23 @@
-
+{
+  "name": "battleship",
+  "version": "1.0.0",
+  "description": "Battleship web game with accounts, leaderboards, store, inventory, computer battles, and PvP battles.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "battleship",
+    "express",
+    "websocket",
+    "game"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "ws": "^8.18.3"
+  }
+}
