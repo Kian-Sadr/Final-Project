@@ -202,6 +202,27 @@ app.get("/leaderboard", (req, res) => {
 
 });
 
+const storeItems = [
+    {
+        name: "Blue Theme",
+        price: 100
+    },
+    {
+        name: "Red Theme",
+        price: 100
+    },
+    {
+        name: "Golden Fleet",
+        price: 150
+    }
+];
+
+app.get("/storeItems", (req, res) => {
+
+    res.json(storeItems);
+
+});
+
 app.get("/session", (req, res) => {
 
     if (!req.session.username) {
@@ -365,3 +386,71 @@ app.post("/recordLoss", (req, res) => {
     });
 
 });
+
+app.post("/buyItem", (req, res) => {
+
+    const { itemName } = req.body;
+
+    const users =
+        readUsers();
+
+    const user =
+        users.find(
+            account =>
+                account.username ===
+                req.session.username
+        );
+
+    if (!user) {
+
+        return res.json({
+            success: false
+        });
+
+    }
+
+    const item =
+        storeItems.find(
+            item =>
+                item.name === itemName
+        );
+
+    if (!item) {
+
+        return res.json({
+            success: false,
+            message: "Item not found"
+        });
+
+    }
+
+    if (
+        user.currency <
+        item.price
+    ) {
+
+        return res.json({
+            success: false,
+            message: "Not enough currency"
+        });
+
+    }
+
+    user.currency -= item.price;
+
+    user.inventory.push({
+
+        name: item.name,
+
+        active: false
+
+    });
+
+    saveUsers(users);
+
+    res.json({
+        success: true
+    });
+
+});
+
