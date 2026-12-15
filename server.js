@@ -305,3 +305,56 @@ server.listen(PORT, () => {
     );
 
 });
+
+app.post("/recordWin", (req, res) => {
+
+    const users = readUsers();
+
+    const account = users.find(
+        user =>
+            user.username ===
+            req.session.username
+    );
+
+    if (!account) {
+        return res.json({
+            success: false
+        });
+    }
+
+    account.wins += 1;
+    account.currency += 50;
+
+    saveUsers(users);
+
+    res.json({
+        success: true
+    });
+
+});
+
+app.post("/recordLoss", (req, res) => {
+
+    const users = readUsers();
+
+    const account = users.find(
+        user =>
+            user.username ===
+            req.session.username
+    );
+
+    if (!account) {
+        return res.json({
+            success: false
+        });
+    }
+
+    account.losses += 1;
+
+    saveUsers(users);
+
+    res.json({
+        success: true
+    });
+
+});
