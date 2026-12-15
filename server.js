@@ -310,20 +310,24 @@ app.post("/recordWin", (req, res) => {
 
     const users = readUsers();
 
-    const account = users.find(
-        user =>
-            user.username ===
-            req.session.username
-    );
+    const user =
+        users.find(
+            account =>
+                account.username ===
+                req.session.username
+        );
 
-    if (!account) {
+    if (!user) {
+
         return res.json({
             success: false
         });
+
     }
 
-    account.wins += 1;
-    account.currency += 50;
+    user.wins += 1;
+
+    user.currency += 50;
 
     saveUsers(users);
 
@@ -337,19 +341,22 @@ app.post("/recordLoss", (req, res) => {
 
     const users = readUsers();
 
-    const account = users.find(
-        user =>
-            user.username ===
-            req.session.username
-    );
+    const user =
+        users.find(
+            account =>
+                account.username ===
+                req.session.username
+        );
 
-    if (!account) {
+    if (!user) {
+
         return res.json({
             success: false
         });
+
     }
 
-    account.losses += 1;
+    user.losses += 1;
 
     saveUsers(users);
 
