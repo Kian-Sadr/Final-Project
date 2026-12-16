@@ -385,15 +385,28 @@ websocket.onmessage =
         );
 
         if (
-            remainingShips() === 0
-        ) {
+    remainingShips() === 0
+) {
 
-            gameStatus.textContent =
-                "YOU LOSE";
+    gameStatus.textContent =
+        "YOU LOSE";
 
-            gameStarted = false;
+    gameStarted = false;
 
+    fetch(
+        "/recordLoss",
+        {
+            method: "POST"
         }
+    );
+
+    websocket.send(
+        JSON.stringify({
+            type: "victory"
+        })
+    );
+
+}
         else {
 
             myTurn = true;
