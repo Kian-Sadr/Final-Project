@@ -164,6 +164,47 @@ function remainingShips() {
     return count;
 }
 
+
+async function applyInventoryCosmetics() {
+    try {
+        const response = await fetch("/account");
+
+        if (!response.ok) {
+            throw new Error("Could not load account.");
+        }
+
+        const user = await response.json();
+        const inventory = user.inventory || [];
+
+        playerBoard.classList.remove(
+            "blueTheme",
+            "redTheme",
+            "goldenFleet"
+        );
+
+        const activeItems = inventory.filter(item => item.active);
+
+        activeItems.forEach(item => {
+            switch (item.name) {
+                case "Blue Theme":
+                    playerBoard.classList.add("blueTheme");
+                    break;
+
+                case "Red Theme":
+                    playerBoard.classList.add("redTheme");
+                    break;
+
+                case "Golden Fleet":
+                    playerBoard.classList.add("goldenFleet");
+                    break;
+            }
+        });
+    } catch (error) {
+        console.error("Error applying inventory cosmetics:", error);
+    }
+}
+
+
 // Set up this player's board and the opponent's board.
 playerGrid = createEmptyBoard();
 placeShips(playerGrid);
