@@ -281,7 +281,10 @@ player2.send(JSON.stringify({
 
     ws.on("message", message => {
 
-        ws.on("message", message => {
+    console.log(
+        "Server received:",
+        message.toString()
+    );
 
     const data =
         JSON.parse(
@@ -307,6 +310,7 @@ player2.send(JSON.stringify({
         }
 
         return;
+
     }
 
     if (
@@ -314,6 +318,10 @@ player2.send(JSON.stringify({
         ws.opponent.readyState ===
         WebSocket.OPEN
     ) {
+
+        console.log(
+            "Forwarding to opponent"
+        );
 
         ws.opponent.send(
             message.toString()
