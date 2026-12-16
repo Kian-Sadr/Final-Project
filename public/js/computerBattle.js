@@ -16,11 +16,66 @@ let gameOver = false;
 
 const ships = [5, 4, 3, 3, 2];
 
+async function loadTheme() {
+
+    try {
+
+        const response =
+            await fetch("/account");
+
+        const account =
+            await response.json();
+
+        if (!account.inventory) {
+            return;
+        }
+
+        const blueTheme =
+            account.inventory.find(
+                item =>
+                    item.name === "Blue Theme" &&
+                    item.active
+            );
+
+        const redTheme =
+            account.inventory.find(
+                item =>
+                    item.name === "Red Theme" &&
+                    item.active
+            );
+
+        if (blueTheme) {
+            document.body.classList.add(
+                "blueTheme"
+            );
+        }
+
+        if (redTheme) {
+            document.body.classList.add(
+                "redTheme"
+            );
+        }
+
+    }
+    catch (error) {
+
+        console.log(
+            "Theme load failed"
+        );
+
+    }
+
+}
+
 function createEmptyBoard() {
+
     return Array.from(
         { length: BOARD_SIZE },
-        () => Array(BOARD_SIZE).fill(0)
+        () => Array(
+            BOARD_SIZE
+        ).fill(0)
     );
+
 }
 
 function placeShips(grid) {
@@ -54,15 +109,11 @@ function placeShips(grid) {
 
                 const r =
                     row +
-                    (horizontal
-                        ? 0
-                        : i);
+                    (horizontal ? 0 : i);
 
                 const c =
                     col +
-                    (horizontal
-                        ? i
-                        : 0);
+                    (horizontal ? i : 0);
 
                 if (
                     r >= 10 ||
@@ -85,21 +136,18 @@ function placeShips(grid) {
 
                     const r =
                         row +
-                        (horizontal
-                            ? 0
-                            : i);
+                        (horizontal ? 0 : i);
 
                     const c =
                         col +
-                        (horizontal
-                            ? i
-                            : 0);
+                        (horizontal ? i : 0);
 
                     grid[r][c] = 1;
 
                 }
 
                 placed = true;
+
             }
 
         }
@@ -118,13 +166,13 @@ function drawBoard(
 
     for (
         let row = 0;
-        row < 10;
+        row < BOARD_SIZE;
         row++
     ) {
 
         for (
             let col = 0;
-            col < 10;
+            col < BOARD_SIZE;
             col++
         ) {
 
@@ -147,9 +195,11 @@ function drawBoard(
                 !clickable &&
                 grid[row][col] === 1
             ) {
+
                 cell.classList.add(
                     "ship"
                 );
+
             }
 
             if (clickable) {
@@ -171,7 +221,7 @@ function drawBoard(
 
 }
 
-function attackCell(event) {
+async function attackCell(event) {
 
     if (gameOver) {
         return;
@@ -207,7 +257,8 @@ function attackCell(event) {
         gameStatus.textContent =
             "Hit!";
 
-    } else {
+    }
+    else {
 
         computerGrid[row][col] = 3;
 
@@ -225,32 +276,39 @@ function attackCell(event) {
 
     }
 
-    checkVictory();
+    await checkVictory();
 
 }
 
-function computerTurn() {
+async function computerTurn() {
+
+    if (gameOver) {
+        return;
+    }
 
     let row;
     let col;
 
     do {
 
-        row = Math.floor(
-            Math.random() * 10
-        );
+        row =
+            Math.floor(
+                Math.random() * 10
+            );
 
-        col = Math.floor(
-            Math.random() * 10
-        );
+        col =
+            Math.floor(
+                Math.random() * 10
+            );
 
-    } while (
+    }
+    while (
         playerGrid[row][col] === 2 ||
         playerGrid[row][col] === 3
     );
 
     const index =
-        row * 10 + col;
+        row * BOARD_SIZE + col;
 
     const cell =
         playerBoard.children[
@@ -267,7 +325,8 @@ function computerTurn() {
             "hit"
         );
 
-    } else {
+    }
+    else {
 
         playerGrid[row][col] = 3;
 
@@ -277,27 +336,39 @@ function computerTurn() {
 
     }
 
-    checkVictory();
+    await checkVictory();
 
 }
 
 function countShips(grid) {
 
-    let total = 0;
+    let remaining = 0;
 
-    grid.forEach(row => {
+    for (
+        let row = 0;
+        row < BOARD_SIZE;
+        row++
+    ) {
 
-        row.forEach(cell => {
+        for (
+            let col = 0;
+            col < BOARD_SIZE;
+            col++
+        ) {
 
-            if (cell === 1) {
-                total++;
+            if (
+                grid[row][col] === 1
+            ) {
+
+                remaining++;
+
             }
 
-        });
+        }
 
-    });
+    }
 
-    return total;
+    return remaining;
 
 }
 
@@ -314,12 +385,23 @@ async function checkVictory() {
 
         gameOver = true;
 
-        await fetch(
-            "/recordWin",
-            {
-                method: "POST"
-            }
-        );
+        try {
+
+            await fetch(
+                "/recordWin",
+                {
+                    method: "POST"
+                }
+            );
+
+        }
+        catch (error) {
+
+            console.log(
+                error
+            );
+
+        }
 
         return;
     }
@@ -335,34 +417,58 @@ async function checkVictory() {
 
         gameOver = true;
 
-        await fetch(
-            "/recordLoss",
-            {
-                method: "POST"
-            }
-        );
+        try {
+
+            await fetch(
+                "/recordLoss",
+                {
+                    method: "POST"
+                }
+            );
+
+        }
+        catch (error) {
+
+            console.log(
+                error
+            );
+
+        }
 
     }
 
 }
-playerGrid =
-    createEmptyBoard();
 
-computerGrid =
-    createEmptyBoard();
+async function initializeGame() {
 
-placeShips(playerGrid);
+    await loadTheme();
 
-placeShips(computerGrid);
+    playerGrid =
+        createEmptyBoard();
 
-drawBoard(
-    playerBoard,
-    playerGrid,
-    false
-);
+    computerGrid =
+        createEmptyBoard();
 
-drawBoard(
-    computerBoard,
-    computerGrid,
-    true
-);
+    placeShips(
+        playerGrid
+    );
+
+    placeShips(
+        computerGrid
+    );
+
+    drawBoard(
+        playerBoard,
+        playerGrid,
+        false
+    );
+
+    drawBoard(
+        computerBoard,
+        computerGrid,
+        true
+    );
+
+}
+
+initializeGame();
