@@ -68,3 +68,81 @@ button {
     background-color: #7f1d1d;
     color: white;
 }
+
+.blueTheme .cell {
+    border: 2px solid #4fc3f7;
+}
+
+.redTheme .cell {
+    border: 2px solid #ff5252;
+}
+
+@keyframes explode {
+
+    0% {
+        transform: scale(1);
+        background-color: orange;
+    }
+
+    50% {
+        transform: scale(1.4);
+        background-color: red;
+    }
+
+    100% {
+        transform: scale(1);
+        background-color: red;
+    }
+
+}
+
+@keyframes splash {
+
+    0% {
+        transform: scale(1);
+        background-color: white;
+    }
+
+    50% {
+        transform: scale(1.2);
+        background-color: #4fc3f7;
+    }
+
+    100% {
+        transform: scale(1);
+        background-color: lightblue;
+    }
+
+}
+
+@keyframes sink {
+
+    0% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    50% {
+        opacity: .5;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+}
+
+.hit {
+    animation: explode .5s ease;
+    background-color: red;
+}
+
+.miss {
+    animation: splash .5s ease;
+    background-color: lightblue;
+}
+
+.sunk {
+    animation: sink 1s ease forwards;
+}
