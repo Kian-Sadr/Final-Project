@@ -1,9 +1,7 @@
 async function loadInventory() {
 
     const response =
-        await fetch(
-            "/account"
-        );
+        await fetch("/account");
 
     const user =
         await response.json();
@@ -23,6 +21,7 @@ async function loadInventory() {
             "<p>No items owned.</p>";
 
         return;
+
     }
 
     user.inventory.forEach(
@@ -37,14 +36,48 @@ async function loadInventory() {
                 <h3>${item.name}</h3>
                 <p>
                     ${
-                    item.active
-                    ?
-                    "Enabled"
-                    :
-                    "Disabled"
+                        item.active
+                        ?
+                        "Enabled"
+                        :
+                        "Disabled"
                     }
                 </p>
+
+                <button>
+                    Toggle
+                </button>
             `;
+
+            div.querySelector(
+                "button"
+            ).addEventListener(
+                "click",
+                async () => {
+
+                    await fetch(
+                        "/toggleItem",
+                        {
+                            method:
+                                "POST",
+
+                            headers:{
+                                "Content-Type":
+                                "application/json"
+                            },
+
+                            body:
+                            JSON.stringify({
+                                itemName:
+                                item.name
+                            })
+                        }
+                    );
+
+                    loadInventory();
+
+                }
+            );
 
             container.appendChild(
                 div
