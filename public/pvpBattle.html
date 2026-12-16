@@ -3,29 +3,45 @@
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PvP Battle</title>
+
     <link rel="stylesheet" href="css/style.css">
+
+    <script src="js/auth.js" defer></script>
+    <script src="js/pvpBattle.js" defer></script>
 </head>
 <body>
 
-<h1>PvP Battle</h1>
+    <h1>PvP Battle</h1>
 
-<div id="connectionStatus">
-    Looking for opponent...
-</div>
+    <div id="connectionStatus">
+        Waiting For Opponent...
+    </div>
 
-<div class="boards">
+    <div id="gameStatus">
+        Not Started
+    </div>
 
-    <div id="playerBoard"></div>
+    <div class="boards">
 
-    <div id="enemyBoard"></div>
+        <div>
+            <h2>Your Fleet</h2>
+            <div id="playerBoard"></div>
+        </div>
 
-</div>
+        <div>
+            <h2>Enemy Waters</h2>
+            <div id="enemyBoard"></div>
+        </div>
 
-<button id="forfeitBtn">
-    Forfeit Match
-</button>
+    </div>
 
-<script src="js/pvpBattle.js"></script>
+    <button id="forfeitBtn">
+        Forfeit Match
+    </button>
+
+    <button onclick="location.href='menu.html'">
+        Main Menu
+    </button>
 
 </body>
 </html>
