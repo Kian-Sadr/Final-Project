@@ -23,6 +23,10 @@ const gameStatus =
 let myTurn = false;
 let gameStarted = false;
 
+let playerGrid = [];
+
+const ships = [5, 4, 3, 3, 2];
+
 let url =
 (
     location.protocol === "https:"
@@ -34,6 +38,97 @@ location.host;
 
 const websocket =
     new WebSocket(url);
+
+function createEmptyBoard() {
+
+    return Array.from(
+        { length: BOARD_SIZE },
+        () => Array(
+            BOARD_SIZE
+        ).fill(0)
+    );
+
+}
+
+function placeShips(grid) {
+
+    ships.forEach(length => {
+
+        let placed = false;
+
+        while (!placed) {
+
+            const horizontal =
+                Math.random() < 0.5;
+
+            const row =
+                Math.floor(
+                    Math.random() * 10
+                );
+
+            const col =
+                Math.floor(
+                    Math.random() * 10
+                );
+
+            let valid = true;
+
+            for (
+                let i = 0;
+                i < length;
+                i++
+            ) {
+
+                const r =
+                    row +
+                    (horizontal ? 0 : i);
+
+                const c =
+                    col +
+                    (horizontal ? i : 0);
+
+                if (
+                    r >= 10 ||
+                    c >= 10 ||
+                    grid[r][c] !== 0
+                ) {
+
+                    valid = false;
+                    break;
+
+                }
+
+            }
+
+            if (valid) {
+
+                for (
+                    let i = 0;
+                    i < length;
+                    i++
+                ) {
+
+                    const r =
+                        row +
+                        (horizontal ? 0 : i);
+
+                    const c =
+                        col +
+                        (horizontal ? i : 0);
+
+                    grid[r][c] = 1;
+
+                }
+
+                placed = true;
+
+            }
+
+        }
+
+    });
+
+}
 
 function attackEnemy(event) {
 
@@ -55,16 +150,23 @@ function attackEnemy(event) {
             event.target.dataset.col
         );
 
+    if (
+        event.target.classList.contains(
+            "hit"
+        ) ||
+        event.target.classList.contains(
+            "miss"
+        )
+    ) {
+        return;
+    }
+
     websocket.send(
         JSON.stringify({
             type: "attack",
             row,
             col
         })
-    );
-
-    event.target.classList.add(
-        "miss"
     );
 
     myTurn = false;
@@ -108,6 +210,17 @@ function createBoard(
             cell.dataset.col =
                 col;
 
+            if (
+                !clickable &&
+                playerGrid[row][col] === 1
+            ) {
+
+                cell.classList.add(
+                    "ship"
+                );
+
+            }
+
             if (clickable) {
 
                 cell.addEventListener(
@@ -126,6 +239,38 @@ function createBoard(
     }
 
 }
+
+function remainingShips() {
+
+    let count = 0;
+
+    playerGrid.forEach(
+        row =>
+            row.forEach(
+                cell => {
+
+                    if (
+                        cell === 1
+                    ) {
+
+                        count++;
+
+                    }
+
+                }
+            )
+    );
+
+    return count;
+
+}
+
+playerGrid =
+    createEmptyBoard();
+
+placeShips(
+    playerGrid
+);
 
 createBoard(
     playerBoard,
@@ -192,35 +337,71 @@ websocket.onmessage =
         msg.type === "attack"
     ) {
 
-        gameStatus.textContent =
-            "You Were Attacked";
+        const row =
+            msg.row;
+
+        const col =
+            msg.col;
 
         const index =
-            msg.row * BOARD_SIZE +
-            msg.col;
+            row * BOARD_SIZE + col;
 
         const cell =
             playerBoard.children[
                 index
             ];
 
-        cell.classList.add(
-            "hit"
-        );
+        let hit = false;
+
+        if (
+            playerGrid[row][col] === 1
+        ) {
+
+            hit = true;
+
+            playerGrid[row][col] = 2;
+
+            cell.classList.add(
+                "hit"
+            );
+
+        }
+        else {
+
+            cell.classList.add(
+                "miss"
+            );
+
+        }
 
         websocket.send(
             JSON.stringify({
                 type:
                     "attackResult",
-                row: msg.row,
-                col: msg.col
+                row,
+                col,
+                hit
             })
         );
 
-        myTurn = true;
+        if (
+            remainingShips() === 0
+        ) {
 
-        gameStatus.textContent =
-            "Your Turn";
+            gameStatus.textContent =
+                "YOU LOSE";
+
+            gameStarted = false;
+
+        }
+        else {
+
+            myTurn = true;
+
+            gameStatus.textContent =
+                "Your Turn";
+
+        }
 
     }
 
@@ -229,7 +410,8 @@ websocket.onmessage =
     ) {
 
         const index =
-            msg.row * BOARD_SIZE +
+            msg.row *
+            BOARD_SIZE +
             msg.col;
 
         const cell =
@@ -237,13 +419,22 @@ websocket.onmessage =
                 index
             ];
 
-        cell.classList.remove(
-            "miss"
-        );
+        if (
+            msg.hit
+        ) {
 
-        cell.classList.add(
-            "hit"
-        );
+            cell.classList.add(
+                "hit"
+            );
+
+        }
+        else {
+
+            cell.classList.add(
+                "miss"
+            );
+
+        }
 
     }
 
