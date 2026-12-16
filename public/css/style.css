@@ -58,3 +58,13 @@ button {
     padding: 10px 20px;
     margin: 5px;
 }
+
+.blueTheme {
+    background-color: #0d3b66;
+    color: white;
+}
+
+.redTheme {
+    background-color: #7f1d1d;
+    color: white;
+}
