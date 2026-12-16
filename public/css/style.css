@@ -17,6 +17,7 @@ body {
 }
 
 #playerBoard,
+#enemyBoard,
 #computerBoard {
     display: grid;
     grid-template-columns: repeat(10, 40px);
