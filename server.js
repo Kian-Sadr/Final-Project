@@ -360,7 +360,7 @@ player2.send(JSON.stringify({
 
     });
 
-});
+//}); was placed here
 
 server.listen(PORT, () => {
 
