@@ -266,27 +266,62 @@ wss.on("connection", ws => {
         player2.opponent = player1;
 
         player1.send(JSON.stringify({
-            type: "status",
-            players: 2
-        }));
+    type: "status",
+    players: 2,
+    first: true
+}));
 
-        player2.send(JSON.stringify({
-            type: "status",
-            players: 2
-        }));
+player2.send(JSON.stringify({
+    type: "status",
+    players: 2,
+    first: false
+}));
 
     }
 
     ws.on("message", message => {
 
+        ws.on("message", message => {
+
+    const data =
+        JSON.parse(
+            message.toString()
+        );
+
+    if (
+        data.type === "forfeit"
+    ) {
+
         if (
             ws.opponent &&
-            ws.opponent.readyState === WebSocket.OPEN
+            ws.opponent.readyState ===
+            WebSocket.OPEN
         ) {
 
-            ws.opponent.send(message.toString());
+            ws.opponent.send(
+                JSON.stringify({
+                    type: "forfeit"
+                })
+            );
 
         }
+
+        return;
+    }
+
+    if (
+        ws.opponent &&
+        ws.opponent.readyState ===
+        WebSocket.OPEN
+    ) {
+
+        ws.opponent.send(
+            message.toString()
+        );
+
+    }
+
+});
 
     });
 
