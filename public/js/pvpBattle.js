@@ -301,12 +301,14 @@ websocket.onmessage =
             connectionStatus.textContent =
                 "Opponent Found";
 
-            gameStatus.textContent =
-                "Battle Started";
-
             gameStarted = true;
 
-            myTurn = true;
+myTurn = msg.first;
+
+gameStatus.textContent =
+    myTurn
+        ? "Your Turn"
+        : "Opponent Turn";
 
         }
         else {
@@ -332,7 +334,47 @@ websocket.onmessage =
         gameStarted = false;
 
     }
+    
+if (
+    msg.type === "forfeit"
+) {
 
+    alert(
+        "Opponent forfeited."
+    );
+
+    gameStatus.textContent =
+        "YOU WIN";
+
+    gameStarted = false;
+
+    fetch(
+        "/recordWin",
+        {
+            method: "POST"
+        }
+    );
+
+}
+
+    if (
+    msg.type === "victory"
+) {
+
+    gameStatus.textContent =
+        "YOU WIN";
+
+    gameStarted = false;
+
+    fetch(
+        "/recordWin",
+        {
+            method: "POST"
+        }
+    );
+
+}
+    
     if (
         msg.type === "attack"
     ) {
@@ -469,6 +511,12 @@ document.getElementById(
 ).addEventListener(
     "click",
     async () => {
+
+        websocket.send(
+            JSON.stringify({
+                type: "forfeit"
+            })
+        );
 
         await fetch(
             "/recordForfeit",
