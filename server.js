@@ -277,7 +277,7 @@ player2.send(JSON.stringify({
     first: false
 }));
 
-    }
+        //} was removed here
 
     ws.on("message", message => {
 
