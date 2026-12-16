@@ -1,137 +1,89 @@
+
 const BOARD_SIZE = 10;
 
-const playerBoard =
-    document.getElementById(
-        "playerBoard"
-    );
-
-const enemyBoard =
-    document.getElementById(
-        "enemyBoard"
-    );
-
-const connectionStatus =
-    document.getElementById(
-        "connectionStatus"
-    );
-
-const gameStatus =
-    document.getElementById(
-        "gameStatus"
-    );
+const playerBoard = document.getElementById("playerBoard");
+const enemyBoard = document.getElementById("enemyBoard");
+const connectionStatus = document.getElementById("connectionStatus");
+const gameStatus = document.getElementById("gameStatus");
 
 let myTurn = false;
 let gameStarted = false;
-
 let playerGrid = [];
 
 const ships = [5, 4, 3, 3, 2];
 
-let url =
-(
-    location.protocol === "https:"
-    ? "wss://"
-    : "ws://"
-)
-+
-location.host;
+const url =
+    (location.protocol === "https:" ? "wss://" : "ws://") +
+    location.host;
 
-const websocket =
-    new WebSocket(url);
+const websocket = new WebSocket(url);
 
+// Create an empty 10x10 board.
 function createEmptyBoard() {
-
     return Array.from(
         { length: BOARD_SIZE },
-        () => Array(
-            BOARD_SIZE
-        ).fill(0)
+        () => Array(BOARD_SIZE).fill(0)
     );
-
 }
 
+// Randomly place ships without overlapping or leaving the board.
 function placeShips(grid) {
-
-    ships.forEach(length => {
-
+    ships.forEach((shipLength) => {
         let placed = false;
 
         while (!placed) {
+            const horizontal = Math.random() < 0.5;
 
-            const horizontal =
-                Math.random() < 0.5;
+            const row = Math.floor(Math.random() * BOARD_SIZE);
+            const col = Math.floor(Math.random() * BOARD_SIZE);
 
-            const row =
-                Math.floor(
-                    Math.random() * 10
-                );
-
-            const col =
-                Math.floor(
-                    Math.random() * 10
-                );
-
-            let valid = true;
-
-            for (
-                let i = 0;
-                i < length;
-                i++
+            // Check whether the ship fits on the board.
+            if (
+                horizontal &&
+                col + shipLength > BOARD_SIZE
             ) {
+                continue;
+            }
 
-                const r =
-                    row +
-                    (horizontal ? 0 : i);
+            if (
+                !horizontal &&
+                row + shipLength > BOARD_SIZE
+            ) {
+                continue;
+            }
 
-                const c =
-                    col +
-                    (horizontal ? i : 0);
+            // Check whether every cell the ship would occupy is empty.
+            let canPlace = true;
 
-                if (
-                    r >= 10 ||
-                    c >= 10 ||
-                    grid[r][c] !== 0
-                ) {
+            for (let i = 0; i < shipLength; i++) {
+                const shipRow = horizontal ? row : row + i;
+                const shipCol = horizontal ? col + i : col;
 
-                    valid = false;
+                if (grid[shipRow][shipCol] !== 0) {
+                    canPlace = false;
                     break;
-
                 }
-
             }
 
-            if (valid) {
-
-                for (
-                    let i = 0;
-                    i < length;
-                    i++
-                ) {
-
-                    const r =
-                        row +
-                        (horizontal ? 0 : i);
-
-                    const c =
-                        col +
-                        (horizontal ? i : 0);
-
-                    grid[r][c] = 1;
-
-                }
-
-                placed = true;
-
+            if (!canPlace) {
+                continue;
             }
 
+            // Place the ship.
+            for (let i = 0; i < shipLength; i++) {
+                const shipRow = horizontal ? row : row + i;
+                const shipCol = horizontal ? col + i : col;
+
+                grid[shipRow][shipCol] = 1;
+            }
+
+            placed = true;
         }
-
     });
-
 }
 
+// Handle a click on the opponent's board.
 function attackEnemy(event) {
-
     if (!gameStarted) {
         return;
     }
@@ -140,24 +92,19 @@ function attackEnemy(event) {
         return;
     }
 
-    const row =
-        Number(
-            event.target.dataset.row
-        );
+    const row = Number(event.currentTarget.dataset.row);
+    const col = Number(event.currentTarget.dataset.col);
 
-    const col =
-        Number(
-            event.target.dataset.col
-        );
-
+    // Do not allow attacking a cell that was already targeted.
     if (
-        event.target.classList.contains(
-            "hit"
-        ) ||
-        event.target.classList.contains(
-            "miss"
-        )
+        event.currentTarget.classList.contains("hit") ||
+        event.currentTarget.classList.contains("miss")
     ) {
+        return;
+    }
+
+    // Only send messages while the WebSocket is connected.
+    if (websocket.readyState !== WebSocket.OPEN) {
         return;
     }
 
@@ -169,364 +116,264 @@ function attackEnemy(event) {
         })
     );
 
+    // Wait for the opponent's board to report the result.
     myTurn = false;
-
-    gameStatus.textContent =
-        "Opponent Turn";
-
+    gameStatus.textContent = "Opponent Turn";
 }
 
-function createBoard(
-    container,
-    clickable = false
-) {
-
+// Create the visible board and its cells.
+function createBoard(container, clickable = false) {
     container.innerHTML = "";
 
-    for (
-        let row = 0;
-        row < BOARD_SIZE;
-        row++
-    ) {
+    for (let row = 0; row < BOARD_SIZE; row++) {
+        for (let col = 0; col < BOARD_SIZE; col++) {
+            const cell = document.createElement("div");
 
-        for (
-            let col = 0;
-            col < BOARD_SIZE;
-            col++
-        ) {
+            cell.classList.add("cell");
 
-            const cell =
-                document.createElement(
-                    "div"
-                );
-
-            cell.classList.add(
-                "cell"
-            );
-
-            cell.dataset.row =
-                row;
-
-            cell.dataset.col =
-                col;
-
-            if (
-                !clickable &&
-                playerGrid[row][col] === 1
-            ) {
-
-                cell.classList.add(
-                    "ship"
-                );
-
-            }
+            cell.dataset.row = row;
+            cell.dataset.col = col;
 
             if (clickable) {
-
-                cell.addEventListener(
-                    "click",
-                    attackEnemy
-                );
-
+                cell.addEventListener("click", attackEnemy);
             }
 
-            container.appendChild(
-                cell
-            );
-
+            container.appendChild(cell);
         }
-
     }
-
 }
 
+// Count ship cells that have not been hit.
 function remainingShips() {
-
     let count = 0;
 
-    playerGrid.forEach(
-        row =>
-            row.forEach(
-                cell => {
-
-                    if (
-                        cell === 1
-                    ) {
-
-                        count++;
-
-                    }
-
-                }
-            )
-    );
+    playerGrid.forEach((row) => {
+        row.forEach((cell) => {
+            if (cell === 1) {
+                count++;
+            }
+        });
+    });
 
     return count;
-
 }
 
-playerGrid =
-    createEmptyBoard();
+// Set up this player's board and the opponent's board.
+playerGrid = createEmptyBoard();
+placeShips(playerGrid);
 
-placeShips(
-    playerGrid
-);
+createBoard(playerBoard, false);
+createBoard(enemyBoard, true);
 
-createBoard(
-    playerBoard,
-    false
-);
+// Handle messages received from the server and opponent.
+websocket.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
 
-createBoard(
-    enemyBoard,
-    true
-);
-
-websocket.onmessage =
-(event) => {
-
-    const msg =
-        JSON.parse(
-            event.data
-        );
-
-    if (
-        msg.type === "status"
-    ) {
-
-        if (
-            msg.players >= 2
-        ) {
-
-            connectionStatus.textContent =
-                "Opponent Found";
+    // Matchmaking and initial turn assignment.
+    if (msg.type === "status") {
+        if (msg.players >= 2) {
+            connectionStatus.textContent = "Opponent Found";
 
             gameStarted = true;
+            myTurn = msg.first;
 
-myTurn = msg.first;
-
-gameStatus.textContent =
-    myTurn
-        ? "Your Turn"
-        : "Opponent Turn";
-
+            gameStatus.textContent = myTurn
+                ? "Your Turn"
+                : "Opponent Turn";
+        } else {
+            connectionStatus.textContent = "Waiting For Opponent";
         }
-        else {
-
-            connectionStatus.textContent =
-                "Waiting For Opponent";
-
-        }
-
     }
 
-    if (
-        msg.type === "disconnect"
-    ) {
+    // Opponent disconnected.
+    if (msg.type === "disconnect") {
+        alert("Opponent disconnected.");
 
-        alert(
-            "Opponent disconnected."
-        );
+        gameStatus.textContent = "Battle Interrupted";
+        gameStarted = false;
+        myTurn = false;
+    }
 
-        gameStatus.textContent =
-            "Battle Interrupted";
+    // Opponent forfeited.
+    if (msg.type === "forfeit") {
+        alert("Opponent forfeited.");
+
+        gameStatus.textContent = "YOU WIN";
+        gameStarted = false;
+        myTurn = false;
+
+        fetch("/recordWin", {
+            method: "POST"
+        });
+    }
+
+    // Opponent has sunk all your ships.
+    if (msg.type === "victory") {
+        gameStatus.textContent = "YOU WIN";
 
         gameStarted = false;
+        myTurn = false;
 
+        fetch("/recordWin", {
+            method: "POST"
+        });
     }
-    
-if (
-    msg.type === "forfeit"
-) {
 
-    alert(
-        "Opponent forfeited."
-    );
+    // An attack has been made against your board.
+    if (msg.type === "attack") {
+        const row = msg.row;
+        const col = msg.col;
 
-    gameStatus.textContent =
-        "YOU WIN";
-
-    gameStarted = false;
-
-    fetch(
-        "/recordWin",
-        {
-            method: "POST"
+        // Validate incoming coordinates.
+        if (
+            !Number.isInteger(row) ||
+            !Number.isInteger(col) ||
+            row < 0 ||
+            row >= BOARD_SIZE ||
+            col < 0 ||
+            col >= BOARD_SIZE
+        ) {
+            return;
         }
-    );
 
-}
-
-    if (
-    msg.type === "victory"
-) {
-
-    gameStatus.textContent =
-        "YOU WIN";
-
-    gameStarted = false;
-
-    fetch(
-        "/recordWin",
-        {
-            method: "POST"
+        // Ignore attacks after the game has ended.
+        if (!gameStarted) {
+            return;
         }
-    );
 
-}
-    
-    if (
-        msg.type === "attack"
-    ) {
+        const index = row * BOARD_SIZE + col;
+        const cell = playerBoard.children[index];
 
-        const row =
-            msg.row;
-
-        const col =
-            msg.col;
-
-        const index =
-            row * BOARD_SIZE + col;
-
-        const cell =
-            playerBoard.children[
-                index
-            ];
+        // Prevent duplicate attacks from being processed.
+        if (
+            playerGrid[row][col] === 2 ||
+            cell.classList.contains("miss")
+        ) {
+            return;
+        }
 
         let hit = false;
 
-        if (
-            playerGrid[row][col] === 1
-        ) {
-
+        if (playerGrid[row][col] === 1) {
             hit = true;
 
+            // Mark the ship cell as hit.
             playerGrid[row][col] = 2;
+            cell.classList.add("hit");
+        } else {
+            // Mark the attack as a miss.
+            cell.classList.add("miss");
+        }
 
-            cell.classList.add(
-                "hit"
+        // Report the result to the attacker.
+        if (websocket.readyState === WebSocket.OPEN) {
+            websocket.send(
+                JSON.stringify({
+                    type: "attackResult",
+                    row,
+                    col,
+                    hit
+                })
             );
-
-        }
-        else {
-
-            cell.classList.add(
-                "miss"
-            );
-
         }
 
-        websocket.send(
-            JSON.stringify({
-                type:
-                    "attackResult",
-                row,
-                col,
-                hit
-            })
-        );
+        // Check whether all your ships have been sunk.
+        if (remainingShips() === 0) {
+            gameStatus.textContent = "YOU LOSE";
 
-        if (
-    remainingShips() === 0
-) {
+            gameStarted = false;
+            myTurn = false;
 
-    gameStatus.textContent =
-        "YOU LOSE";
+            fetch("/recordLoss", {
+                method: "POST"
+            });
 
-    gameStarted = false;
+            if (websocket.readyState === WebSocket.OPEN) {
+                websocket.send(
+                    JSON.stringify({
+                        type: "victory"
+                    })
+                );
+            }
 
-    fetch(
-        "/recordLoss",
-        {
-            method: "POST"
-        }
-    );
-
-    websocket.send(
-        JSON.stringify({
-            type: "victory"
-        })
-    );
-
-}
-        else {
-
-            myTurn = true;
-
-            gameStatus.textContent =
-                "Your Turn";
-
+            return;
         }
 
+        // FIX: In Battleship, the attacker keeps their turn on a hit.
+        // Therefore, the defender gets a turn only when the attack misses.
+        myTurn = !hit;
+
+        gameStatus.textContent = myTurn
+            ? "Your Turn"
+            : "Opponent Turn";
     }
 
-    if (
-        msg.type === "attackResult"
-    ) {
+    // The result of an attack you made against your opponent.
+    if (msg.type === "attackResult") {
+        const row = msg.row;
+        const col = msg.col;
 
-        const index =
-            msg.row *
-            BOARD_SIZE +
-            msg.col;
-
-        const cell =
-            enemyBoard.children[
-                index
-            ];
-
+        // Validate incoming coordinates.
         if (
-            msg.hit
+            !Number.isInteger(row) ||
+            !Number.isInteger(col) ||
+            row < 0 ||
+            row >= BOARD_SIZE ||
+            col < 0 ||
+            col >= BOARD_SIZE
         ) {
-
-            cell.classList.add(
-                "hit"
-            );
-
-        }
-        else {
-
-            cell.classList.add(
-                "miss"
-            );
-
+            return;
         }
 
+        const index = row * BOARD_SIZE + col;
+        const cell = enemyBoard.children[index];
+
+        if (!cell) {
+            return;
+        }
+
+        if (msg.hit) {
+            cell.classList.add("hit");
+
+            // FIX: A successful hit means you shoot again.
+            myTurn = true;
+            gameStatus.textContent = "Your Turn";
+        } else {
+            cell.classList.add("miss");
+
+            // A miss passes the turn to your opponent.
+            myTurn = false;
+            gameStatus.textContent = "Opponent Turn";
+        }
     }
-
 };
 
+// Handle a lost WebSocket connection.
 websocket.onclose = () => {
+    gameStarted = false;
+    myTurn = false;
 
-    gameStatus.textContent =
-        "Connection Lost";
+    gameStatus.textContent = "Connection Lost";
 
-    alert(
-        "Match Interrupted"
-    );
-
+    alert("Match Interrupted");
 };
 
-document.getElementById(
-    "forfeitBtn"
-).addEventListener(
+// Handle forfeiting the match.
+document.getElementById("forfeitBtn").addEventListener(
     "click",
     async () => {
+        if (websocket.readyState === WebSocket.OPEN) {
+            websocket.send(
+                JSON.stringify({
+                    type: "forfeit"
+                })
+            );
+        }
 
-        websocket.send(
-            JSON.stringify({
-                type: "forfeit"
-            })
-        );
+        await fetch("/recordForfeit", {
+            method: "POST"
+        });
 
-        await fetch(
-            "/recordForfeit",
-            {
-                method: "POST"
-            }
-        );
-
-        location.href =
-            "menu.html";
-
+        location.href = "menu.html";
     }
 );
