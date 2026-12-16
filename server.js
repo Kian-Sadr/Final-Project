@@ -331,7 +331,7 @@ player2.send(JSON.stringify({
 
 });
 
-    });
+    //}); was placed here
 
     ws.on("close", () => {
 
