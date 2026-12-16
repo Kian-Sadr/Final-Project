@@ -135,3 +135,22 @@ websocket.onmessage =
     }
 
 };
+
+document.getElementById(
+    "forfeitBtn"
+).addEventListener(
+    "click",
+    async ()=>{
+
+        await fetch(
+            "/recordForfeit",
+            {
+                method:"POST"
+            }
+        );
+
+        location.href =
+            "menu.html";
+
+    }
+);
