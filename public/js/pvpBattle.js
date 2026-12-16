@@ -122,6 +122,7 @@ function attackEnemy(event) {
 }
 
 // Create the visible board and its cells.
+
 function createBoard(container, clickable = false) {
     container.innerHTML = "";
 
@@ -134,6 +135,10 @@ function createBoard(container, clickable = false) {
             cell.dataset.row = row;
             cell.dataset.col = col;
 
+            if (!clickable && playerGrid[row][col] === 1) {
+                cell.classList.add("ship");
+            }
+
             if (clickable) {
                 cell.addEventListener("click", attackEnemy);
             }
@@ -142,6 +147,7 @@ function createBoard(container, clickable = false) {
         }
     }
 }
+
 
 // Count ship cells that have not been hit.
 function remainingShips() {
