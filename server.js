@@ -277,7 +277,7 @@ player2.send(JSON.stringify({
     first: false
 }));
 
-        //} was removed here
+}
 
     ws.on("message", message => {
 
@@ -331,7 +331,7 @@ player2.send(JSON.stringify({
 
 });
 
-    //}); was placed here
+//}); maybe needs to stay
 
     ws.on("close", () => {
 
@@ -360,7 +360,7 @@ player2.send(JSON.stringify({
 
     });
 
-//}); was placed here
+//}); maybe needs to stay
 
 server.listen(PORT, () => {
 
