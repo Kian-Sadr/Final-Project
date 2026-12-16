@@ -497,3 +497,30 @@ app.post("/toggleItem", (req, res) => {
     });
 
 });
+
+app.post("/recordForfeit", (req,res)=>{
+
+    const users =
+        readUsers();
+
+    const user =
+        users.find(
+            account =>
+                account.username ===
+                req.session.username
+        );
+
+    if(user){
+
+        user.losses++;
+
+        saveUsers(users);
+
+    }
+
+    res.json({
+        success:true
+    });
+
+});
+
