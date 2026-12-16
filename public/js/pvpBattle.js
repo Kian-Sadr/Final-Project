@@ -212,6 +212,8 @@ placeShips(playerGrid);
 createBoard(playerBoard, false);
 createBoard(enemyBoard, true);
 
+applyInventoryCosmetics();
+
 // Handle messages received from the server and opponent.
 websocket.onmessage = (event) => {
     const msg = JSON.parse(event.data);
