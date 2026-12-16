@@ -454,3 +454,46 @@ app.post("/buyItem", (req, res) => {
 
 });
 
+app.post("/toggleItem", (req, res) => {
+
+    const { itemName } = req.body;
+
+    const users = readUsers();
+
+    const user = users.find(
+        account =>
+            account.username ===
+            req.session.username
+    );
+
+    if (!user) {
+
+        return res.json({
+            success: false
+        });
+
+    }
+
+    const item = user.inventory.find(
+        inv =>
+            inv.name === itemName
+    );
+
+    if (!item) {
+
+        return res.json({
+            success: false
+        });
+
+    }
+
+    item.active =
+        !item.active;
+
+    saveUsers(users);
+
+    res.json({
+        success: true
+    });
+
+});
