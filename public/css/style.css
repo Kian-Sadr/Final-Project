@@ -147,3 +147,28 @@ button {
 .sunk {
     animation: sink 1s ease forwards;
 }
+
+#playerBoard.blueTheme .cell:not(.hit):not(.miss) {
+    background-color: #0d3b66;
+    border-color: #4fc3f7;
+}
+
+#playerBoard.redTheme .cell:not(.hit):not(.miss) {
+    background-color: #7f1d1d;
+    border-color: #ff5252;
+}
+
+#playerBoard.goldenFleet .cell.ship:not(.hit) {
+    background-color: #d4af37;
+    border-color: #a67c00;
+}
+
+#playerBoard .cell.hit,
+#enemyBoard .cell.hit {
+    background-color: red;
+}
+
+#playerBoard .cell.miss,
+#enemyBoard .cell.miss {
+    background-color: lightblue;
+}
